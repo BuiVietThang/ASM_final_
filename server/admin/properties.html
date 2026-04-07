@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Properties Management - Viet Thang Admin</title>
+    <link rel="stylesheet" href="/admin/css/admin.css" />
+  </head>
+  <body>
+    <div class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>Viet Thang <span>Admin</span></h2>
+        <p>Real Estate Management</p>
+      </div>
+      <div class="nav-menu">
+        <div class="nav-item" data-page="dashboard">
+          <span class="nav-icon">📊</span>
+          <span class="nav-text">Dashboard</span>
+        </div>
+        <div class="nav-item active" data-page="properties">
+          <span class="nav-icon">🏠</span>
+          <span class="nav-text">Properties</span>
+        </div>
+        <div class="nav-item" data-page="articles">
+          <span class="nav-icon">📰</span>
+          <span class="nav-text">Articles</span>
+        </div>
+        <div class="nav-item" data-page="contacts">
+          <span class="nav-icon">📞</span>
+          <span class="nav-text">Contacts</span>
+        </div>
+        <div class="nav-item" data-page="users">
+          <span class="nav-icon">👥</span>
+          <span class="nav-text">Users</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <div class="top-header">
+        <h1 class="page-title">Properties Management</h1>
+        <div class="user-info">
+          <div class="user-avatar" id="userAvatar">A</div>
+          <span class="user-name" id="userName">Admin</span>
+          <button class="logout-btn" onclick="logout()">Logout</button>
+        </div>
+      </div>
+
+      <div id="contentArea">
+        <div class="loading">
+          <div class="loading-spinner"></div>
+          <p>Loading properties...</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="modal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 id="modalTitle">Add New Property</h2>
+          <button class="close-modal" onclick="closeModal()">&times;</button>
+        </div>
+        <div id="modalBody"></div>
+      </div>
+    </div>
+
+    <script src="/admin/js/admin.js"></script>
+    <script>
+      // Override initial load to properties page
+      document.addEventListener("DOMContentLoaded", () => {
+        loadPage("properties");
+      });
+    </script>
+  </body>
+</html>

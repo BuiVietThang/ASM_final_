@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Contacts Management - Viet Thang Admin</title>
+    <link rel="stylesheet" href="/admin/css/admin.css" />
+    <style>
+      /* Additional styles for contacts page */
+      .contact-detail-modal {
+        max-width: 800px;
+      }
+
+      .contact-info-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+        margin-bottom: 24px;
+      }
+
+      .contact-info-item {
+        background: #f8fafc;
+        padding: 16px;
+        border-radius: 12px;
+      }
+
+      .contact-info-label {
+        font-size: 12px;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 8px;
+      }
+
+      .contact-info-value {
+        font-size: 16px;
+        font-weight: 600;
+        color: #1e293b;
+        word-break: break-word;
+      }
+
+      .full-message {
+        background: #f8fafc;
+        padding: 20px;
+        border-radius: 12px;
+        margin-top: 16px;
+      }
+
+      .full-message h4 {
+        font-size: 14px;
+        color: #64748b;
+        margin-bottom: 12px;
+      }
+
+      .full-message p {
+        font-size: 15px;
+        line-height: 1.6;
+        color: #334155;
+      }
+
+      .status-select {
+        padding: 8px 12px;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+        font-size: 13px;
+        cursor: pointer;
+      }
+
+      .filter-bar {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 24px;
+        flex-wrap: wrap;
+      }
+
+      .filter-btn {
+        padding: 8px 20px;
+        border: 1px solid #e2e8f0;
+        background: white;
+        border-radius: 30px;
+        cursor: pointer;
+        transition: all 0.3s;
+        font-size: 14px;
+      }
+
+      .filter-btn.active {
+        background: #f27d26;
+        color: white;
+        border-color: #f27d26;
+      }
+
+      .filter-btn:hover:not(.active) {
+        background: #f1f5f9;
+      }
+
+      .export-btn {
+        background: #10b981;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 12px;
+        cursor: pointer;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .export-btn:hover {
+        background: #059669;
+      }
+
+      .stats-summary {
+        display: flex;
+        gap: 16px;
+        margin-bottom: 24px;
+        flex-wrap: wrap;
+      }
+
+      .stat-badge {
+        background: white;
+        padding: 12px 20px;
+        border-radius: 12px;
+        border: 1px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .stat-badge .count {
+        font-size: 24px;
+        font-weight: 700;
+        color: #1e293b;
+      }
+
+      .stat-badge .label {
+        font-size: 13px;
+        color: #64748b;
+      }
+
+      .stat-badge.pending .count {
+        color: #d97706;
+      }
+      .stat-badge.contacted .count {
+        color: #2563eb;
+      }
+      .stat-badge.completed .count {
+        color: #059669;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>Viet Thang <span>Admin</span></h2>
+        <p>Real Estate Management</p>
+      </div>
+      <div class="nav-menu">
+        <div class="nav-item" data-page="dashboard">
+          <span class="nav-icon">📊</span>
+          <span class="nav-text">Dashboard</span>
+        </div>
+        <div class="nav-item" data-page="properties">
+          <span class="nav-icon">🏠</span>
+          <span class="nav-text">Properties</span>
+        </div>
+        <div class="nav-item" data-page="articles">
+          <span class="nav-icon">📰</span>
+          <span class="nav-text">Articles</span>
+        </div>
+        <div class="nav-item active" data-page="contacts">
+          <span class="nav-icon">📞</span>
+          <span class="nav-text">Contacts</span>
+        </div>
+        <div class="nav-item" data-page="users">
+          <span class="nav-icon">👥</span>
+          <span class="nav-text">Users</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <div class="top-header">
+        <h1 class="page-title">Contact Requests</h1>
+        <div class="user-info">
+          <div class="user-avatar" id="userAvatar">A</div>
+          <span class="user-name" id="userName">Admin</span>
+          <button class="logout-btn" onclick="logout()">Logout</button>
+        </div>
+      </div>
+
+      <div id="contentArea">
+        <div class="loading">
+          <div class="loading-spinner"></div>
+          <p>Loading contacts...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Contact Detail Modal -->
+    <div id="contactModal" class="modal">
+      <div class="modal-content contact-detail-modal">
+        <div class="modal-header">
+          <h2 id="contactModalTitle">Contact Details</h2>
+          <button class="close-modal" onclick="closeContactModal()">
+            &times;
+          </button>
+        </div>
+        <div id="contactModalBody"></div>
+      </div>
+    </div>
+
+    <script src="/admin/js/admin.js"></script>
+    <script>
+      // Contacts specific functions
+      let currentFilter = "all";
+      let allContacts = [];
+
+      // Override loadContacts function for this page
+      async function loadContactsPage() {
+        try {
+          document.getElementById("contentArea").innerHTML = `
+                    <div class="loading">
+                        <div class="loading-spinner"></div>
+                        <p>Loading contacts...</p>
+                    </div>
+                `;
+
+          const response = await apiCall("/api/contact");
+          const contacts = await response.json();
+          allContacts = Array.isArray(contacts) ? contacts : [];
+
+          // Calculate stats
+          const pendingCount = allContacts.filter(
+            (c) => c.status === "pending"
+          ).length;
+          const contactedCount = allContacts.filter(
+            (c) => c.status === "contacted"
+          ).length;
+          const completedCount = allContacts.filter(
+            (c) => c.status === "completed"
+          ).length;
+
+          // Filter contacts based on current filter
+          let filteredContacts = allContacts;
+          if (currentFilter !== "all") {
+            filteredContacts = allContacts.filter(
+              (c) => c.status === currentFilter
+            );
+          }
+
+          const html = `
+                    <div class="stats-summary">
+                        <div class="stat-badge pending">
+                            <span class="count">${pendingCount}</span>
+                            <span class="label">Pending</span>
+                        </div>
+                        <div class="stat-badge contacted">
+                            <span class="count">${contactedCount}</span>
+                            <span class="label">Contacted</span>
+                        </div>
+                        <div class="stat-badge completed">
+                            <span class="count">${completedCount}</span>
+                            <span class="label">Completed</span>
+                        </div>
+                        <div style="flex: 1"></div>
+                        <button class="export-btn" onclick="exportContacts()">
+                            📥 Export to CSV
+                        </button>
+                    </div>
+                    
+                    <div class="filter-bar">
+                        <button class="filter-btn ${
+                          currentFilter === "all" ? "active" : ""
+                        }" onclick="setFilter('all')">All (${
+            allContacts.length
+          })</button>
+                        <button class="filter-btn ${
+                          currentFilter === "pending" ? "active" : ""
+                        }" onclick="setFilter('pending')">Pending (${pendingCount})</button>
+                        <button class="filter-btn ${
+                          currentFilter === "contacted" ? "active" : ""
+                        }" onclick="setFilter('contacted')">Contacted (${contactedCount})</button>
+                        <button class="filter-btn ${
+                          currentFilter === "completed" ? "active" : ""
+                        }" onclick="setFilter('completed')">Completed (${completedCount})</button>
+                    </div>
+                    
+                    <div class="search-bar">
+                        <input type="text" id="searchInput" class="search-input" placeholder="Search by name, phone, email..." onkeyup="filterContactsTable()">
+                        <button class="search-btn" onclick="filterContactsTable()">🔍 Search</button>
+                    </div>
+                    
+                    <div class="table-container">
+                        <div class="table-header">
+                            <h3>Contact Requests (${
+                              filteredContacts.length
+                            })</h3>
+                        </div>
+                        <div style="overflow-x: auto;">
+                            <table id="contactsTable">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Name</th>
+                                        <th>Phone</th>
+                                        <th>Email</th>
+                                        <th>Interest</th>
+                                        <th>Message</th>
+                                        <th>Status</th>
+                                        <th>Date</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="contactsTableBody">
+                                    ${filteredContacts
+                                      .map(
+                                        (contact) => `
+                                        <tr data-name="${escapeHtml(
+                                          contact.fullName
+                                        ).toLowerCase()}" 
+                                            data-phone="${escapeHtml(
+                                              contact.phone
+                                            )}" 
+                                            data-email="${escapeHtml(
+                                              contact.email || ""
+                                            ).toLowerCase()}">
+                                            <td>${contact.id}</td>
+                                            <td><strong>${escapeHtml(
+                                              contact.fullName
+                                            )}</strong></td>
+                                            <td>${escapeHtml(
+                                              contact.phone
+                                            )}</td>
+                                            <td>${escapeHtml(
+                                              contact.email || "-"
+                                            )}</td>
+                                            <td>${escapeHtml(
+                                              contact.interest || "-"
+                                            )}</td>
+                                            <td style="max-width: 200px; cursor: pointer;" onclick="viewContactDetail(${
+                                              contact.id
+                                            })">
+                                                ${escapeHtml(
+                                                  contact.message.substring(
+                                                    0,
+                                                    50
+                                                  )
+                                                )}...
+                                                ${
+                                                  contact.message.length > 50
+                                                    ? '<span style="color:#f27d26;"> [Read more]</span>'
+                                                    : ""
+                                                }
+                                            </td>
+                                            <td>
+                                                <select class="status-select" onchange="updateContactStatus(${
+                                                  contact.id
+                                                }, this.value)" style="background: ${getStatusColor(
+                                          contact.status
+                                        )}20; border-color: ${getStatusColor(
+                                          contact.status
+                                        )};">
+                                                    <option value="pending" ${
+                                                      contact.status ===
+                                                      "pending"
+                                                        ? "selected"
+                                                        : ""
+                                                    }>📋 Pending</option>
+                                                    <option value="contacted" ${
+                                                      contact.status ===
+                                                      "contacted"
+                                                        ? "selected"
+                                                        : ""
+                                                    }>📞 Contacted</option>
+                                                    <option value="completed" ${
+                                                      contact.status ===
+                                                      "completed"
+                                                        ? "selected"
+                                                        : ""
+                                                    }>✅ Completed</option>
+                                                </select>
+                                            </td>
+                                            <td>${new Date(
+                                              contact.created_at
+                                            ).toLocaleDateString()}</td>
+                                            <td>
+                                                <button class="action-btn btn-view" onclick="viewContactDetail(${
+                                                  contact.id
+                                                })">👁️ View</button>
+                                                <button class="action-btn btn-edit" onclick="quickReply(${
+                                                  contact.id
+                                                }, '${escapeHtml(
+                                          contact.fullName
+                                        )}', '${escapeHtml(
+                                          contact.phone
+                                        )}')">📧 Reply</button>
+                                            </td>
+                                        </tr>
+                                    `
+                                      )
+                                      .join("")}
+                                    ${
+                                      filteredContacts.length === 0
+                                        ? '<tr><td colspan="9" style="text-align: center;">No contacts found</td></tr>'
+                                        : ""
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+
+          document.getElementById("contentArea").innerHTML = html;
+        } catch (error) {
+          console.error("Failed to load contacts", error);
+          document.getElementById("contentArea").innerHTML =
+            '<div class="loading">Error loading contacts</div>';
+        }
+      }
+
+      function getStatusColor(status) {
+        switch (status) {
+          case "pending":
+            return "#d97706";
+          case "contacted":
+            return "#2563eb";
+          case "completed":
+            return "#059669";
+          default:
+            return "#64748b";
+        }
+      }
+
+      function setFilter(filter) {
+        currentFilter = filter;
+        loadContactsPage();
+      }
+
+      function filterContactsTable() {
+        const searchTerm =
+          document.getElementById("searchInput")?.value.toLowerCase() || "";
+        const rows = document.querySelectorAll("#contactsTableBody tr");
+
+        rows.forEach((row) => {
+          const name = row.dataset.name || "";
+          const phone = row.dataset.phone || "";
+          const email = row.dataset.email || "";
+          if (
+            name.includes(searchTerm) ||
+            phone.includes(searchTerm) ||
+            email.includes(searchTerm)
+          ) {
+            row.style.display = "";
+          } else {
+            row.style.display = "none";
+          }
+        });
+      }
+
+      async function viewContactDetail(id) {
+        const contact = allContacts.find((c) => c.id === id);
+        if (!contact) return;
+
+        const modal = document.getElementById("contactModal");
+        const modalTitle = document.getElementById("contactModalTitle");
+        const modalBody = document.getElementById("contactModalBody");
+
+        modalTitle.textContent = `Contact #${contact.id} - ${escapeHtml(
+          contact.fullName
+        )}`;
+
+        modalBody.innerHTML = `
+                <div class="contact-info-grid">
+                    <div class="contact-info-item">
+                        <div class="contact-info-label">📛 Full Name</div>
+                        <div class="contact-info-value">${escapeHtml(
+                          contact.fullName
+                        )}</div>
+                    </div>
+                    <div class="contact-info-item">
+                        <div class="contact-info-label">📞 Phone Number</div>
+                        <div class="contact-info-value">
+                            <a href="tel:${
+                              contact.phone
+                            }" style="color: #f27d26;">${escapeHtml(
+          contact.phone
+        )}</a>
+                        </div>
+                    </div>
+                    <div class="contact-info-item">
+                        <div class="contact-info-label">✉️ Email</div>
+                        <div class="contact-info-value">
+                            ${
+                              contact.email
+                                ? `<a href="mailto:${
+                                    contact.email
+                                  }" style="color: #f27d26;">${escapeHtml(
+                                    contact.email
+                                  )}</a>`
+                                : "-"
+                            }
+                        </div>
+                    </div>
+                    <div class="contact-info-item">
+                        <div class="contact-info-label">🏷️ Interest</div>
+                        <div class="contact-info-value">${escapeHtml(
+                          contact.interest || "-"
+                        )}</div>
+                    </div>
+                    <div class="contact-info-item">
+                        <div class="contact-info-label">📅 Submitted Date</div>
+                        <div class="contact-info-value">${new Date(
+                          contact.created_at
+                        ).toLocaleString()}</div>
+                    </div>
+                    <div class="contact-info-item">
+                        <div class="contact-info-label">📊 Status</div>
+                        <div class="contact-info-value">
+                            <select class="status-select" onchange="updateContactStatus(${
+                              contact.id
+                            }, this.value); closeContactModal();">
+                                <option value="pending" ${
+                                  contact.status === "pending" ? "selected" : ""
+                                }>📋 Pending</option>
+                                <option value="contacted" ${
+                                  contact.status === "contacted"
+                                    ? "selected"
+                                    : ""
+                                }>📞 Contacted</option>
+                                <option value="completed" ${
+                                  contact.status === "completed"
+                                    ? "selected"
+                                    : ""
+                                }>✅ Completed</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="full-message">
+                    <h4>💬 Full Message</h4>
+                    <p>${escapeHtml(contact.message).replace(/\n/g, "<br>")}</p>
+                </div>
+                
+                <div style="display: flex; gap: 12px; margin-top: 24px;">
+                    <button class="btn-submit" onclick="quickReply(${
+                      contact.id
+                    }, '${escapeHtml(contact.fullName)}', '${escapeHtml(
+          contact.phone
+        )}'); closeContactModal();" style="flex: 1;">
+                        📧 Quick Reply
+                    </button>
+                    <button class="btn-submit" onclick="updateContactStatus(${
+                      contact.id
+                    }, 'contacted'); closeContactModal(); loadContactsPage();" style="flex: 1; background: #3b82f6;">
+                        📞 Mark as Contacted
+                    </button>
+                    <button class="btn-submit" onclick="updateContactStatus(${
+                      contact.id
+                    }, 'completed'); closeContactModal(); loadContactsPage();" style="flex: 1; background: #10b981;">
+                        ✅ Mark as Completed
+                    </button>
+                </div>
+            `;
+
+        modal.style.display = "flex";
+      }
+
+      function closeContactModal() {
+        document.getElementById("contactModal").style.display = "none";
+      }
+
+      function quickReply(id, name, phone) {
+        // Open email client or WhatsApp
+        const subject = encodeURIComponent(
+          `Viet Thang Real Estate - Response to your inquiry`
+        );
+        const body = encodeURIComponent(
+          `Dear ${name},\n\nThank you for contacting Viet Thang Real Estate. We have received your request and our consultant will contact you shortly.\n\nBest regards,\nViet Thang Real Estate Team`
+        );
+
+        window.open(
+          `https://mail.google.com/mail/?view=cm&fs=1&to=${phone}@sms?&su=${subject}&body=${body}`,
+          "_blank"
+        );
+
+        // Also update status to contacted
+        updateContactStatus(id, "contacted");
+      }
+
+      async function updateContactStatus(id, status) {
+        try {
+          await apiCall("/api/contact/status", {
+            method: "PUT",
+            body: JSON.stringify({ id, status }),
+          });
+          loadContactsPage();
+        } catch (error) {
+          alert("Failed to update status");
+        }
+      }
+
+      function exportContacts() {
+        if (!allContacts.length) {
+          alert("No contacts to export");
+          return;
+        }
+
+        // Prepare CSV data
+        const headers = [
+          "ID",
+          "Full Name",
+          "Phone",
+          "Email",
+          "Interest",
+          "Message",
+          "Status",
+          "Date",
+        ];
+        const rows = allContacts.map((contact) => [
+          contact.id,
+          contact.fullName,
+          contact.phone,
+          contact.email || "",
+          contact.interest || "",
+          contact.message.replace(/,/g, ";").replace(/\n/g, " "),
+          contact.status,
+          new Date(contact.created_at).toLocaleString(),
+        ]);
+
+        const csvContent = [headers, ...rows]
+          .map((row) => row.map((cell) => `"${cell}"`).join(","))
+          .join("\n");
+        const blob = new Blob(["\uFEFF" + csvContent], {
+          type: "text/csv;charset=utf-8;",
+        });
+        const link = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        link.setAttribute("href", url);
+        link.setAttribute(
+          "download",
+          `contacts_export_${new Date().toISOString().slice(0, 10)}.csv`
+        );
+        link.style.visibility = "hidden";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      }
+
+      // Override loadPage function for contacts page
+      function loadPage(page) {
+        document
+          .querySelectorAll(".nav-item")
+          .forEach((nav) => nav.classList.remove("active"));
+        document
+          .querySelector(`.nav-item[data-page="${page}"]`)
+          .classList.add("active");
+
+        let title = "";
+        switch (page) {
+          case "dashboard":
+            title = "Dashboard";
+            if (typeof loadDashboard === "function") loadDashboard();
+            else window.location.href = "/admin/dashboard.html";
+            break;
+          case "properties":
+            title = "Properties Management";
+            window.location.href = "/admin/properties.html";
+            break;
+          case "articles":
+            title = "Articles Management";
+            window.location.href = "/admin/articles.html";
+            break;
+          case "contacts":
+            title = "Contact Requests";
+            loadContactsPage();
+            break;
+          case "users":
+            title = "User Profile";
+            window.location.href = "/admin/users.html";
+            break;
+        }
+        document.getElementById("pageTitle").textContent = title;
+      }
+
+      // Navigation Event Listeners
+      document.querySelectorAll(".nav-item").forEach((item) => {
+        item.addEventListener("click", () => {
+          const page = item.dataset.page;
+          loadPage(page);
+        });
+      });
+
+      // Initial load
+      loadPage("contacts");
+    </script>
+  </body>
+</html>
